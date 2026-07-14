@@ -3,289 +3,473 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HR Attrition Analytics Dashboard</title>
+    <title>HR Analytics | Attrition Intelligence</title>
     <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --primary-color: #004d4d; /* Deep Teal */
-            --secondary-color: #f4f7f6;
-            --accent-color: #ff5a5f; /* Warning color */
-            --text-color: #333;
-            --bg-color: #ffffff;
-            --border-color: #e0e0e0;
-            --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            --primary: #0f172a;
+            --primary-light: #1e293b;
+            --accent: #0ea5e9;
+            --accent-hover: #0284c7;
+            --danger: #ef4444;
+            --success: #10b981;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --sidebar-width: 280px;
+            --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
         }
 
         body {
-            font-family: var(--font-family);
-            background-color: var(--secondary-color);
-            color: var(--text-color);
-            margin: 0;
-            padding: 0;
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            display: flex;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Sidebar */
+        aside {
+            width: var(--sidebar-width);
+            background-color: var(--primary);
+            color: white;
             display: flex;
             flex-direction: column;
-            min-height: 100vh;
+            position: fixed;
+            height: 100vh;
+            z-index: 100;
+            transition: transform 0.3s ease;
         }
 
-        header {
-            background-color: var(--primary-color);
-            color: white;
-            padding: 1.5rem 2rem;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        .sidebar-header {
+            padding: 2rem 1.5rem;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
         }
 
-        header h1 {
-            margin: 0;
-            font-size: 1.5rem;
-            font-weight: 600;
-        }
-
-        header p {
-            margin: 0.25rem 0 0 0;
-            font-size: 0.9rem;
-            opacity: 0.8;
-        }
-
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 1.5rem;
-            width: 100%;
-            box-sizing: border-box;
-        }
-
-        /* Filters */
-        .filters {
-            background: white;
-            padding: 1.25rem;
-            border-radius: 8px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-            margin-bottom: 1.5rem;
+        .sidebar-header h2 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
             display: flex;
-            gap: 1.5rem;
-            flex-wrap: wrap;
-            align-items: flex-end;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .sidebar-header h2 span {
+            color: var(--accent);
+        }
+
+        .sidebar-content {
+            flex: 1;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .nav-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .nav-item {
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: #cbd5e1;
+        }
+
+        .nav-item:hover {
+            background-color: var(--primary-light);
+            color: white;
+        }
+
+        .nav-item.active {
+            background-color: var(--accent);
+            color: white;
+        }
+
+        .filter-section {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .filter-section h3 {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #94a3b8;
+            margin-bottom: 0.5rem;
         }
 
         .filter-group {
             display: flex;
             flex-direction: column;
             gap: 0.5rem;
-            min-width: 200px;
         }
 
         .filter-group label {
-            font-size: 0.85rem;
-            font-weight: 600;
-            color: #666;
+            font-size: 0.875rem;
+            color: #cbd5e1;
         }
 
         .filter-group select {
-            padding: 0.5rem;
-            border: 1px solid var(--border-color);
-            border-radius: 4px;
-            font-size: 0.9rem;
+            background-color: var(--primary-light);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: white;
+            padding: 0.625rem;
+            border-radius: 0.375rem;
+            font-size: 0.875rem;
             outline: none;
+            width: 100%;
         }
 
-        /* Tabs */
-        .tabs {
-            display: flex;
-            gap: 0.5rem;
-            margin-bottom: 1.5rem;
-            border-bottom: 2px solid var(--border-color);
-        }
-
-        .tab-btn {
-            padding: 0.75rem 1.5rem;
-            border: none;
-            background: none;
+        .reset-btn {
+            margin-top: auto;
+            background: transparent;
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #cbd5e1;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
             cursor: pointer;
-            font-size: 1rem;
-            font-weight: 600;
-            color: #666;
+            font-weight: 500;
             transition: all 0.2s;
-            border-bottom: 3px solid transparent;
-            margin-bottom: -2px;
         }
 
-        .tab-btn.active {
-            color: var(--primary-color);
-            border-bottom-color: var(--primary-color);
+        .reset-btn:hover {
+            background: rgba(255,255,255,0.05);
+            color: white;
         }
 
-        .tab-content {
-            display: none;
+        /* Main Content */
+        main {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            padding: 2rem;
+            max-width: 1400px;
         }
 
-        .tab-content.active {
-            display: block;
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
         }
 
-        /* KPI Cards */
-        .kpi-container {
+        .page-title h1 {
+            font-size: 1.875rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .page-title p {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+
+        /* KPI Grid */
+        .kpi-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
             gap: 1.5rem;
-            margin-bottom: 1.5rem;
+            margin-bottom: 2rem;
         }
 
         .kpi-card {
-            background: white;
+            background: var(--card-bg);
             padding: 1.5rem;
-            border-radius: 8px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-            text-align: center;
-            border-left: 4px solid var(--primary-color);
+            border-radius: 1rem;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
         }
 
-        .kpi-card.warning {
-            border-left-color: var(--accent-color);
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--accent);
         }
 
-        .kpi-value {
-            font-size: 2rem;
-            font-weight: 700;
-            color: var(--primary-color);
-            margin-bottom: 0.25rem;
+        .kpi-card.warning::before {
+            background: var(--danger);
+        }
+
+        .kpi-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
         }
 
         .kpi-label {
-            font-size: 0.9rem;
-            color: #666;
+            font-size: 0.875rem;
             font-weight: 600;
+            color: var(--text-muted);
         }
 
-        /* Chart Grid */
+        .kpi-value {
+            font-size: 2.25rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .kpi-trend {
+            font-size: 0.75rem;
+            margin-top: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .trend-up { color: var(--danger); }
+        .trend-down { color: var(--success); }
+
+        /* Chart Containers */
+        .content-section {
+            display: none;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .content-section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
         .chart-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
             gap: 1.5rem;
         }
 
         .chart-card {
-            background: white;
-            padding: 1.25rem;
-            border-radius: 8px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-            min-height: 400px;
+            background: var(--card-bg);
+            padding: 1.5rem;
+            border-radius: 1rem;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            min-height: 450px;
         }
 
-        .chart-title {
-            font-size: 1.1rem;
+        .chart-card.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .chart-header {
+            margin-bottom: 1.5rem;
+        }
+
+        .chart-header h3 {
+            font-size: 1.125rem;
             font-weight: 600;
-            margin-bottom: 1rem;
-            color: #444;
+            color: var(--primary);
         }
 
-        /* Responsive */
-        @media (max-width: 768px) {
-            .chart-grid {
-                grid-template-columns: 1fr;
-            }
-            .filters {
-                flex-direction: column;
-                align-items: stretch;
-            }
+        .chart-header p {
+            font-size: 0.875rem;
+            color: var(--text-muted);
         }
 
-        /* Loading Overlay */
-        #loading {
+        /* Loading */
+        #loading-overlay {
             position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(255,255,255,0.9);
+            inset: 0;
+            background: white;
             display: flex;
+            flex-direction: column;
             justify-content: center;
             align-items: center;
             z-index: 1000;
-            font-weight: 600;
-            font-size: 1.2rem;
+            gap: 1rem;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            aside { transform: translateX(-100%); }
+            main { margin-left: 0; }
+            .sidebar-open aside { transform: translateX(0); }
+        }
+
+        @media (max-width: 640px) {
+            .chart-grid { grid-template-columns: 1fr; }
+            main { padding: 1rem; }
         }
     </style>
 </head>
 <body>
-    <div id="loading">Loading Dataset...</div>
+    <div id="loading-overlay">
+        <div class="spinner"></div>
+        <p style="font-weight: 500; color: var(--text-muted);">Analyzing Data...</p>
+    </div>
 
-    <header>
-        <div class="container">
-            <h1>HR Attrition Analytics</h1>
-            <p>Interactive dashboard for analyzing employee turnover factors</p>
+    <aside>
+        <div class="sidebar-header">
+            <h2><span>HR</span> Intelligence</h2>
         </div>
-    </header>
+        <div class="sidebar-content">
+            <nav class="nav-menu">
+                <div class="nav-item active" onclick="switchTab('overview', this)">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+                    Overview
+                </div>
+                <div class="nav-item" onclick="switchTab('drivers', this)">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                    Key Drivers
+                </div>
+                <div class="nav-item" onclick="switchTab('role-risk', this)">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                    Role Risk
+                </div>
+            </nav>
 
-    <div class="container">
-        <!-- Filters -->
-        <div class="filters">
-            <div class="filter-group">
-                <label for="dept-filter">Department</label>
-                <select id="dept-filter" multiple size="3">
-                    <option value="All" selected>All Departments</option>
-                </select>
+            <div class="filter-section">
+                <h3>Global Filters</h3>
+                <div class="filter-group">
+                    <label>Department</label>
+                    <select id="dept-filter" multiple size="3">
+                        <option value="All" selected>All Departments</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Job Role</label>
+                    <select id="role-filter" multiple size="3">
+                        <option value="All" selected>All Roles</option>
+                    </select>
+                </div>
             </div>
-            <div class="filter-group">
-                <label for="role-filter">Job Role</label>
-                <select id="role-filter" multiple size="3">
-                    <option value="All" selected>All Roles</option>
-                </select>
-            </div>
-            <button id="reset-filters" style="padding: 0.5rem 1rem; cursor: pointer; background: #eee; border: 1px solid #ccc; border-radius: 4px;">Reset Filters</button>
+
+            <button class="reset-btn" id="reset-filters">Reset All Filters</button>
         </div>
+    </aside>
 
-        <!-- Tabs -->
-        <div class="tabs">
-            <button class="tab-btn active" onclick="switchTab('overview')">Overview</button>
-            <button class="tab-btn" onclick="switchTab('drivers')">Drivers</button>
-            <button class="tab-btn" onclick="switchTab('role-risk')">Role Risk</button>
+    <main>
+        <div class="top-bar">
+            <div class="page-title">
+                <h1 id="active-tab-title">Dashboard Overview</h1>
+                <p id="active-tab-subtitle">Summary of employee attrition and organizational health</p>
+            </div>
+            <div style="font-size: 0.75rem; color: var(--text-muted); text-align: right;">
+                Data Source: IBM HR Analytics<br>
+                Last updated: Live
+            </div>
         </div>
 
         <!-- Tab 1: Overview -->
-        <div id="overview" class="tab-content active">
-            <div class="kpi-container">
+        <div id="overview" class="content-section active">
+            <div class="kpi-grid">
                 <div class="kpi-card warning">
+                    <div class="kpi-header">
+                        <span class="kpi-label">Attrition Rate</span>
+                    </div>
                     <div id="attrition-rate-kpi" class="kpi-value">0%</div>
-                    <div class="kpi-label">Overall Attrition Rate</div>
+                    <div class="kpi-trend trend-up">
+                        <svg width="12" height="12" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M12 7a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0V8.414l-4.293 4.293a1 1 0 01-1.414 0L8 10.414l-4.293 4.293a1 1 0 01-1.414-1.414l5-5a1 1 0 011.414 0L11 10.586 14.586 7H12z" clip-rule="evenodd"></path></svg>
+                        Critical Threshold: 15%
+                    </div>
                 </div>
                 <div class="kpi-card">
+                    <div class="kpi-header">
+                        <span class="kpi-label">Total Workforce</span>
+                    </div>
                     <div id="total-employees-kpi" class="kpi-value">0</div>
-                    <div class="kpi-label">Total Employees</div>
+                    <div class="kpi-trend" style="color: var(--text-muted)">Active Headcount</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-header">
+                        <span class="kpi-label">Avg Tenure</span>
+                    </div>
+                    <div id="avg-tenure-kpi" class="kpi-value">7.0</div>
+                    <div class="kpi-trend" style="color: var(--text-muted)">Years at Company</div>
                 </div>
             </div>
-            <div class="chart-card">
-                <div class="chart-title">Attrition Rate by Department</div>
+
+            <div class="chart-card full-width">
+                <div class="chart-header">
+                    <h3>Attrition by Department</h3>
+                    <p>Percentage of employees leaving by organizational unit</p>
+                </div>
                 <div id="dept-attrition-chart"></div>
             </div>
         </div>
 
         <!-- Tab 2: Drivers -->
-        <div id="drivers" class="tab-content">
+        <div id="drivers" class="content-section">
             <div class="chart-grid">
                 <div class="chart-card">
-                    <div class="chart-title">Attrition: Overtime vs No Overtime</div>
+                    <div class="chart-header">
+                        <h3>Impact of Overtime</h3>
+                        <p>Attrition rate comparison between overtime status</p>
+                    </div>
                     <div id="overtime-chart"></div>
                 </div>
                 <div class="chart-card">
-                    <div class="chart-title">Attrition by Tenure Bucket</div>
+                    <div class="chart-header">
+                        <h3>Tenure Analysis</h3>
+                        <p>Attrition probability based on years at company</p>
+                    </div>
                     <div id="tenure-chart"></div>
                 </div>
-                <div class="chart-card">
-                    <div class="chart-title">Attrition by Job Satisfaction</div>
+                <div class="chart-card full-width">
+                    <div class="chart-header">
+                        <h3>Job Satisfaction Impact</h3>
+                        <p>Correlation between employee feedback and turnover</p>
+                    </div>
                     <div id="satisfaction-chart"></div>
                 </div>
             </div>
         </div>
 
         <!-- Tab 3: Role Risk -->
-        <div id="role-risk" class="tab-content">
-            <div class="chart-card">
-                <div class="chart-title">Attrition Risk by Job Role</div>
+        <div id="role-risk" class="content-section">
+            <div class="chart-card full-width">
+                <div class="chart-header">
+                    <h3>High-Risk Job Roles</h3>
+                    <p>Roles with the highest turnover rates requiring immediate attention</p>
+                </div>
                 <div id="role-risk-chart"></div>
             </div>
         </div>
-    </div>
+    </main>
 
     <script src="script.js"></script>
 </body>

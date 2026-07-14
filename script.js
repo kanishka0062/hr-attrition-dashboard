@@ -3,19 +3,32 @@ let filteredData = [];
 
 // Configuration
 const COLORS = {
-    primary: '#004d4d',
-    accent: '#ff5a5f',
-    neutral: '#e0e0e0',
-    grid: '#f0f0f0'
+    primary: '#0f172a',
+    accent: '#0ea5e9',
+    danger: '#ef4444',
+    success: '#10b981',
+    neutral: '#94a3b8',
+    grid: '#f1f5f9',
+    bg: 'rgba(0,0,0,0)'
 };
 
 const PLOT_LAYOUT_DEFAULTS = {
-    font: { family: 'Segoe UI, sans-serif' },
-    margin: { t: 20, b: 40, l: 60, r: 20 },
-    paper_bgcolor: 'rgba(0,0,0,0)',
-    plot_bgcolor: 'rgba(0,0,0,0)',
-    yaxis: { gridcolor: COLORS.grid, zeroline: false },
-    xaxis: { gridcolor: COLORS.grid, zeroline: false }
+    font: { family: 'Inter, sans-serif', size: 12, color: '#64748b' },
+    margin: { t: 10, b: 40, l: 50, r: 10 },
+    paper_bgcolor: COLORS.bg,
+    plot_bgcolor: COLORS.bg,
+    yaxis: { 
+        gridcolor: COLORS.grid, 
+        zeroline: false,
+        tickfont: { size: 11 }
+    },
+    xaxis: { 
+        gridcolor: COLORS.grid, 
+        zeroline: false,
+        tickfont: { size: 11 }
+    },
+    hovermode: 'closest',
+    showlegend: false
 };
 
 // Load Data
@@ -28,11 +41,16 @@ window.addEventListener('DOMContentLoaded', () => {
         complete: function(results) {
             rawData = results.data;
             initDashboard();
-            document.getElementById('loading').style.display = 'none';
+            setTimeout(() => {
+                document.getElementById('loading-overlay').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('loading-overlay').style.display = 'none';
+                }, 500);
+            }, 800);
         },
         error: function(err) {
             console.error("Error parsing CSV:", err);
-            document.getElementById('loading').innerText = "Error loading data. Please ensure hr.csv is in the root directory.";
+            document.getElementById('loading-overlay').innerHTML = `<p style="color: var(--danger)">Error loading data. Check console.</p>`;
         }
     });
 });
@@ -69,24 +87,34 @@ function setupEventListeners() {
     document.getElementById('dept-filter').addEventListener('change', updateDashboard);
     document.getElementById('role-filter').addEventListener('change', updateDashboard);
     document.getElementById('reset-filters').addEventListener('click', () => {
-        document.getElementById('dept-filter').value = 'All';
-        document.getElementById('role-filter').value = 'All';
-        // Reset multi-selects
-        Array.from(document.querySelectorAll('select option')).forEach(opt => {
-            opt.selected = opt.value === 'All';
+        const selects = [document.getElementById('dept-filter'), document.getElementById('role-filter')];
+        selects.forEach(select => {
+            Array.from(select.options).forEach(opt => {
+                opt.selected = opt.value === 'All';
+            });
         });
         updateDashboard();
     });
 }
 
-function switchTab(tabId) {
-    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+function switchTab(tabId, element) {
+    document.querySelectorAll('.content-section').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
     
     document.getElementById(tabId).classList.add('active');
-    event.currentTarget.classList.add('active');
+    element.classList.add('active');
+
+    // Update Titles
+    const titles = {
+        'overview': ['Dashboard Overview', 'Summary of employee attrition and organizational health'],
+        'drivers': ['Key Attrition Drivers', 'Analyzing factors influencing employee decisions to leave'],
+        'role-risk': ['Role Risk Analysis', 'Identifying job roles with critical turnover probability']
+    };
     
-    // Trigger plotly resize for charts in newly visible tab
+    document.getElementById('active-tab-title').innerText = titles[tabId][0];
+    document.getElementById('active-tab-subtitle').innerText = titles[tabId][1];
+    
+    // Trigger plotly resize
     window.dispatchEvent(new Event('resize'));
 }
 
@@ -117,12 +145,21 @@ function computeAttritionRate(data) {
 
 function renderKPIs() {
     const rate = computeAttritionRate(filteredData);
+    const avgTenure = filteredData.reduce((acc, curr) => acc + curr.YearsAtCompany, 0) / filteredData.length;
+    
     document.getElementById('attrition-rate-kpi').innerText = rate.toFixed(1) + '%';
     document.getElementById('total-employees-kpi').innerText = filteredData.length.toLocaleString();
+    document.getElementById('avg-tenure-kpi').innerText = avgTenure.toFixed(1);
+
+    const kpiCard = document.querySelector('.kpi-card.warning');
+    if (rate > 15) {
+        kpiCard.classList.add('warning');
+    } else {
+        kpiCard.classList.remove('warning');
+    }
 }
 
 function renderOverviewCharts() {
-    // Attrition by Department
     const depts = [...new Set(filteredData.map(d => d.Department))];
     const deptRates = depts.map(dept => {
         const deptData = filteredData.filter(d => d.Department === dept);
@@ -133,46 +170,47 @@ function renderOverviewCharts() {
         x: depts,
         y: deptRates,
         type: 'bar',
-        marker: { color: COLORS.primary }
+        marker: { 
+            color: COLORS.accent,
+            opacity: 0.8,
+            line: { color: COLORS.accent, width: 1 }
+        },
+        hovertemplate: '<b>%{x}</b><br>Rate: %{y:.1f}%<extra></extra>'
     }];
 
     const layout = {
         ...PLOT_LAYOUT_DEFAULTS,
-        xaxis: { title: 'Department' },
-        yaxis: { title: 'Attrition Rate (%)', range: [0, Math.max(...deptRates, 10) + 5] }
+        xaxis: { ...PLOT_LAYOUT_DEFAULTS.xaxis, title: '' },
+        yaxis: { ...PLOT_LAYOUT_DEFAULTS.yaxis, title: 'Rate (%)', range: [0, Math.max(...deptRates, 10) + 5] }
     };
 
-    Plotly.newPlot('dept-attrition-chart', data, layout, {responsive: true});
+    Plotly.newPlot('dept-attrition-chart', data, layout, {responsive: true, displayModeBar: false});
 }
 
 function renderDriverCharts() {
     // 1. Overtime
     const otGroups = ['Yes', 'No'];
-    const otRates = otGroups.map(ot => {
-        const groupData = filteredData.filter(d => d.OverTime === ot);
-        return computeAttritionRate(groupData);
-    });
+    const otRates = otGroups.map(ot => computeAttritionRate(filteredData.filter(d => d.OverTime === ot)));
 
     Plotly.newPlot('overtime-chart', [{
         x: otGroups,
         y: otRates,
         type: 'bar',
-        marker: { color: otRates.map(r => r > 20 ? COLORS.accent : COLORS.primary) }
+        marker: { color: otRates.map(r => r > 20 ? COLORS.danger : COLORS.accent) },
+        hovertemplate: 'Overtime: %{x}<br>Rate: %{y:.1f}%<extra></extra>'
     }], {
         ...PLOT_LAYOUT_DEFAULTS,
-        xaxis: { title: 'Overtime' },
-        yaxis: { title: 'Rate (%)' }
-    }, {responsive: true});
+        yaxis: { ...PLOT_LAYOUT_DEFAULTS.yaxis, title: 'Rate (%)' }
+    }, {responsive: true, displayModeBar: false});
 
-    // 2. Tenure Buckets
-    const tenureData = filteredData.map(d => {
-        if (d.YearsAtCompany <= 2) return '0-2 yrs';
-        if (d.YearsAtCompany <= 5) return '3-5 yrs';
-        return '6+ yrs';
-    });
+    // 2. Tenure
     const tenureGroups = ['0-2 yrs', '3-5 yrs', '6+ yrs'];
     const tenureRates = tenureGroups.map(g => {
-        const groupData = filteredData.filter((d, i) => tenureData[i] === g);
+        const groupData = filteredData.filter(d => {
+            if (g === '0-2 yrs') return d.YearsAtCompany <= 2;
+            if (g === '3-5 yrs') return d.YearsAtCompany > 2 && d.YearsAtCompany <= 5;
+            return d.YearsAtCompany > 5;
+        });
         return computeAttritionRate(groupData);
     });
 
@@ -180,62 +218,56 @@ function renderDriverCharts() {
         x: tenureGroups,
         y: tenureRates,
         type: 'bar',
-        marker: { color: COLORS.primary }
+        marker: { color: COLORS.accent },
+        hovertemplate: 'Tenure: %{x}<br>Rate: %{y:.1f}%<extra></extra>'
     }], {
         ...PLOT_LAYOUT_DEFAULTS,
-        xaxis: { title: 'Tenure' },
-        yaxis: { title: 'Rate (%)' }
-    }, {responsive: true});
+        yaxis: { ...PLOT_LAYOUT_DEFAULTS.yaxis, title: 'Rate (%)' }
+    }, {responsive: true, displayModeBar: false});
 
-    // 3. Job Satisfaction
+    // 3. Satisfaction
     const satGroups = [1, 2, 3, 4];
-    const satRates = satGroups.map(s => {
-        const groupData = filteredData.filter(d => d.JobSatisfaction === s);
-        return computeAttritionRate(groupData);
-    });
+    const satRates = satGroups.map(s => computeAttritionRate(filteredData.filter(d => d.JobSatisfaction === s)));
 
     Plotly.newPlot('satisfaction-chart', [{
         x: satGroups.map(s => 'Level ' + s),
         y: satRates,
         type: 'bar',
-        marker: { color: COLORS.primary }
+        marker: { color: COLORS.accent },
+        hovertemplate: 'Satisfaction: %{x}<br>Rate: %{y:.1f}%<extra></extra>'
     }], {
         ...PLOT_LAYOUT_DEFAULTS,
-        xaxis: { title: 'Satisfaction Level' },
-        yaxis: { title: 'Rate (%)' }
-    }, {responsive: true});
+        yaxis: { ...PLOT_LAYOUT_DEFAULTS.yaxis, title: 'Rate (%)' }
+    }, {responsive: true, displayModeBar: false});
 }
 
 function renderRoleRiskCharts() {
     const roles = [...new Set(filteredData.map(d => d.JobRole))];
-    const roleStats = roles.map(role => {
-        const roleData = filteredData.filter(d => d.JobRole === role);
-        return {
-            role: role,
-            rate: computeAttritionRate(roleData)
-        };
-    }).sort((a, b) => a.rate - b.rate); // Sort for horizontal bar (descending will be top)
-
-    const colors = roleStats.map((s, i) => 
-        (i >= roleStats.length - 2) ? COLORS.accent : COLORS.primary
-    );
+    const roleStats = roles.map(role => ({
+        role: role,
+        rate: computeAttritionRate(filteredData.filter(d => d.JobRole === role))
+    })).sort((a, b) => a.rate - b.rate);
 
     const data = [{
         y: roleStats.map(s => s.role),
         x: roleStats.map(s => s.rate),
         type: 'bar',
         orientation: 'h',
-        marker: { color: colors },
+        marker: { 
+            color: roleStats.map((s, i) => (i >= roleStats.length - 2) ? COLORS.danger : COLORS.primary),
+            opacity: 0.9
+        },
         text: roleStats.map(s => s.rate.toFixed(1) + '%'),
-        textposition: 'auto',
+        textposition: 'outside',
+        hovertemplate: '<b>%{y}</b><br>Attrition: %{x:.1f}%<extra></extra>'
     }];
 
     const layout = {
         ...PLOT_LAYOUT_DEFAULTS,
-        margin: { t: 20, b: 40, l: 180, r: 40 },
-        xaxis: { title: 'Attrition Rate (%)' },
-        yaxis: { title: '' }
+        margin: { t: 10, b: 40, l: 180, r: 60 },
+        xaxis: { ...PLOT_LAYOUT_DEFAULTS.xaxis, title: 'Attrition Rate (%)' },
+        yaxis: { ...PLOT_LAYOUT_DEFAULTS.yaxis, title: '' }
     };
 
-    Plotly.newPlot('role-risk-chart', data, layout, {responsive: true});
+    Plotly.newPlot('role-risk-chart', data, layout, {responsive: true, displayModeBar: false});
 }
