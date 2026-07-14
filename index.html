@@ -3,10 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HR Analytics | Attrition Intelligence</title>
-    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <meta name="description" content="HR Attrition Analytics Portfolio - End-to-end Data Analytics project showcasing Python, SQL, and Power BI skills">
+    <meta name="keywords" content="Data Analytics, HR Analytics, Python, SQL, Power BI, Employee Attrition, Dashboard">
+    <meta property="og:title" content="HR Attrition Analytics Portfolio">
+    <meta property="og:description" content="Interactive dashboard analyzing 1,470 employee records to identify attrition drivers">
+    <meta property="og:type" content="website">
+    <title>HR Attrition Analytics | Data Analytics Portfolio</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         :root {
             --primary: #0f172a;
@@ -15,462 +18,832 @@
             --accent-hover: #0284c7;
             --danger: #ef4444;
             --success: #10b981;
+            --warning: #f59e0b;
             --bg: #f8fafc;
             --card-bg: #ffffff;
             --text-main: #1e293b;
             --text-muted: #64748b;
             --border: #e2e8f0;
-            --sidebar-width: 280px;
-            --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
-            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
         }
 
         * {
-            box-sizing: border-box;
             margin: 0;
             padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
         }
 
         body {
             font-family: 'Inter', sans-serif;
             background-color: var(--bg);
             color: var(--text-main);
-            display: flex;
-            min-height: 100vh;
+            line-height: 1.6;
             overflow-x: hidden;
         }
 
-        /* Sidebar */
-        aside {
-            width: var(--sidebar-width);
-            background-color: var(--primary);
-            color: white;
-            display: flex;
-            flex-direction: column;
-            position: fixed;
-            height: 100vh;
-            z-index: 100;
-            transition: transform 0.3s ease;
+        /* Navigation */
+        nav {
+            position: sticky;
+            top: 0;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid var(--border);
+            z-index: 50;
+            padding: 1rem 2rem;
         }
 
-        .sidebar-header {
-            padding: 2rem 1.5rem;
-            border-bottom: 1px solid rgba(255,255,255,0.1);
-        }
-
-        .sidebar-header h2 {
-            font-size: 1.25rem;
-            font-weight: 700;
-            letter-spacing: -0.025em;
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-        }
-
-        .sidebar-header h2 span {
-            color: var(--accent);
-        }
-
-        .sidebar-content {
-            flex: 1;
-            padding: 1.5rem;
-            display: flex;
-            flex-direction: column;
-            gap: 2rem;
-        }
-
-        .nav-menu {
-            display: flex;
-            flex-direction: column;
-            gap: 0.5rem;
-        }
-
-        .nav-item {
-            padding: 0.75rem 1rem;
-            border-radius: 0.5rem;
-            cursor: pointer;
-            font-weight: 500;
-            transition: all 0.2s;
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            color: #cbd5e1;
-        }
-
-        .nav-item:hover {
-            background-color: var(--primary-light);
-            color: white;
-        }
-
-        .nav-item.active {
-            background-color: var(--accent);
-            color: white;
-        }
-
-        .filter-section {
-            display: flex;
-            flex-direction: column;
-            gap: 1rem;
-        }
-
-        .filter-section h3 {
-            font-size: 0.75rem;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: #94a3b8;
-            margin-bottom: 0.5rem;
-        }
-
-        .filter-group {
-            display: flex;
-            flex-direction: column;
-            gap: 0.5rem;
-        }
-
-        .filter-group label {
-            font-size: 0.875rem;
-            color: #cbd5e1;
-        }
-
-        .filter-group select {
-            background-color: var(--primary-light);
-            border: 1px solid rgba(255,255,255,0.1);
-            color: white;
-            padding: 0.625rem;
-            border-radius: 0.375rem;
-            font-size: 0.875rem;
-            outline: none;
-            width: 100%;
-        }
-
-        .reset-btn {
-            margin-top: auto;
-            background: transparent;
-            border: 1px solid rgba(255,255,255,0.2);
-            color: #cbd5e1;
-            padding: 0.75rem;
-            border-radius: 0.5rem;
-            cursor: pointer;
-            font-weight: 500;
-            transition: all 0.2s;
-        }
-
-        .reset-btn:hover {
-            background: rgba(255,255,255,0.05);
-            color: white;
-        }
-
-        /* Main Content */
-        main {
-            flex: 1;
-            margin-left: var(--sidebar-width);
-            padding: 2rem;
-            max-width: 1400px;
-        }
-
-        .top-bar {
+        nav .container {
+            max-width: 1200px;
+            margin: 0 auto;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 2rem;
         }
 
-        .page-title h1 {
-            font-size: 1.875rem;
+        nav h1 {
+            font-size: 1.25rem;
             font-weight: 700;
-            color: var(--primary);
+            letter-spacing: -0.025em;
         }
 
-        .page-title p {
+        nav h1 span {
+            color: var(--accent);
+        }
+
+        nav .nav-links {
+            display: flex;
+            gap: 1.5rem;
+        }
+
+        nav a {
+            color: var(--text-main);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.9rem;
+            transition: color 0.2s;
+        }
+
+        nav a:hover {
+            color: var(--accent);
+        }
+
+        /* Hero Section */
+        .hero {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            padding: 6rem 2rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at 20% 30%, rgba(14, 165, 233, 0.15) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 70%, rgba(16, 185, 129, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+        }
+
+        .hero .container {
+            max-width: 900px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            margin-bottom: 1.5rem;
+            letter-spacing: -0.05em;
+            line-height: 1.1;
+        }
+
+        .hero p {
+            font-size: 1.25rem;
+            opacity: 0.9;
+            margin-bottom: 2.5rem;
+            font-weight: 400;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 3rem;
+        }
+
+        .btn {
+            padding: 0.875rem 1.75rem;
+            border-radius: 0.5rem;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            border: none;
+            cursor: pointer;
+            font-size: 0.95rem;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(14, 165, 233, 0.3);
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(14, 165, 233, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        /* Container */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        /* Sections */
+        section {
+            padding: 6rem 2rem;
+        }
+
+        .section-header {
+            text-align: center;
+            max-width: 700px;
+            margin: 0 auto 4rem auto;
+        }
+
+        .section-header h2 {
+            font-size: 2.25rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            color: var(--primary);
+            letter-spacing: -0.025em;
+        }
+
+        .section-header p {
+            font-size: 1.1rem;
             color: var(--text-muted);
-            font-size: 0.875rem;
         }
 
         /* KPI Grid */
         .kpi-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
             gap: 1.5rem;
-            margin-bottom: 2rem;
         }
 
         .kpi-card {
             background: var(--card-bg);
-            padding: 1.5rem;
-            border-radius: 1rem;
-            box-shadow: var(--shadow);
+            padding: 2.5rem 1.5rem;
+            border-radius: 1.25rem;
             border: 1px solid var(--border);
-            position: relative;
-            overflow: hidden;
+            text-align: center;
+            transition: all 0.3s;
+            box-shadow: var(--shadow);
         }
 
-        .kpi-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 4px;
-            height: 100%;
-            background: var(--accent);
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05);
+            border-color: var(--accent);
         }
 
-        .kpi-card.warning::before {
-            background: var(--danger);
-        }
-
-        .kpi-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
+        .kpi-value {
+            font-size: 2.75rem;
+            font-weight: 800;
+            color: var(--primary);
             margin-bottom: 0.5rem;
+            letter-spacing: -0.05em;
         }
 
         .kpi-label {
             font-size: 0.875rem;
+            color: var(--text-muted);
             font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* Insight Cards */
+        .insights-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .insight-card {
+            background: var(--card-bg);
+            padding: 2.5rem;
+            border-radius: 1.25rem;
+            border: 1px solid var(--border);
+            position: relative;
+            transition: all 0.3s;
+        }
+
+        .insight-card:hover {
+            border-color: var(--accent);
+            transform: scale(1.02);
+        }
+
+        .insight-card.danger {
+            border-top: 4px solid var(--danger);
+        }
+
+        .insight-card.info {
+            border-top: 4px solid var(--accent);
+        }
+
+        .insight-card h3 {
+            font-size: 1.25rem;
+            margin-bottom: 1.25rem;
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        .insight-value {
+            font-size: 3rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin: 1.5rem 0;
+            line-height: 1;
+        }
+
+        .insight-value span {
+            font-size: 1.5rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .insight-badge {
+            display: inline-flex;
+            align-items: center;
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            font-weight: 700;
+            font-size: 0.875rem;
+            margin-top: 1rem;
+        }
+
+        /* Workflow Timeline */
+        .workflow-timeline {
+            position: relative;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .workflow-timeline::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            width: 2px;
+            height: 100%;
+            background: var(--border);
+            transform: translateX(-50%);
+        }
+
+        .workflow-step {
+            position: relative;
+            margin-bottom: 3rem;
+            width: 50%;
+            padding-right: 3rem;
+            text-align: right;
+        }
+
+        .workflow-step:nth-child(even) {
+            margin-left: 50%;
+            padding-right: 0;
+            padding-left: 3rem;
+            text-align: left;
+        }
+
+        .workflow-step::after {
+            content: '';
+            position: absolute;
+            right: -6px;
+            top: 0;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--accent);
+            border: 2px solid white;
+            z-index: 1;
+        }
+
+        .workflow-step:nth-child(even)::after {
+            left: -6px;
+        }
+
+        .workflow-content {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 1rem;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+        }
+
+        .workflow-content h3 {
+            color: var(--accent);
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .workflow-content ul {
+            list-style: none;
+            font-size: 0.9rem;
             color: var(--text-muted);
         }
 
-        .kpi-value {
-            font-size: 2.25rem;
-            font-weight: 700;
-            color: var(--primary);
+        /* Tech Stack */
+        .tech-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
         }
 
-        .kpi-trend {
-            font-size: 0.75rem;
-            margin-top: 0.5rem;
+        .tech-card {
+            background: white;
+            padding: 3rem 2rem;
+            border-radius: 1.5rem;
+            border: 1px solid var(--border);
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .tech-card:hover {
+            border-color: var(--accent);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.08);
+        }
+
+        .tech-icon {
+            width: 80px;
+            height: 80px;
+            background: var(--bg);
+            border-radius: 1.25rem;
             display: flex;
             align-items: center;
-            gap: 0.25rem;
+            justify-content: center;
+            font-size: 2.5rem;
+            margin: 0 auto 1.5rem auto;
         }
 
-        .trend-up { color: var(--danger); }
-        .trend-down { color: var(--success); }
-
-        /* Chart Containers */
-        .content-section {
-            display: none;
-            animation: fadeIn 0.4s ease-out;
+        /* Code Sections */
+        .code-container {
+            background: #0f172a;
+            border-radius: 1rem;
+            overflow: hidden;
+            margin: 2rem 0;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
         }
 
-        .content-section.active {
+        .code-header {
+            background: #1e293b;
+            padding: 0.75rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #334155;
+        }
+
+        .code-dots {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .code-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .code-content {
+            padding: 1.5rem;
+            color: #e2e8f0;
+            font-family: 'Fira Code', 'Courier New', monospace;
+            font-size: 0.95rem;
+            line-height: 1.7;
+            overflow-x: auto;
+        }
+
+        /* Image Gallery */
+        .analysis-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 2rem;
+            margin-top: 3rem;
+        }
+
+        .analysis-item {
+            background: white;
+            padding: 1rem;
+            border-radius: 1rem;
+            border: 1px solid var(--border);
+        }
+
+        .analysis-item img {
+            width: 100%;
+            height: auto;
+            border-radius: 0.5rem;
             display: block;
         }
 
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .chart-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
-            gap: 1.5rem;
-        }
-
-        .chart-card {
-            background: var(--card-bg);
-            padding: 1.5rem;
-            border-radius: 1rem;
-            box-shadow: var(--shadow);
-            border: 1px solid var(--border);
-            min-height: 450px;
-        }
-
-        .chart-card.full-width {
-            grid-column: 1 / -1;
-        }
-
-        .chart-header {
-            margin-bottom: 1.5rem;
-        }
-
-        .chart-header h3 {
-            font-size: 1.125rem;
+        .analysis-item p {
+            margin-top: 1rem;
             font-weight: 600;
+            text-align: center;
             color: var(--primary);
         }
 
-        .chart-header p {
-            font-size: 0.875rem;
-            color: var(--text-muted);
-        }
-
-        /* Loading */
-        #loading-overlay {
-            position: fixed;
-            inset: 0;
+        /* Dashboard Wrapper */
+        .dashboard-wrapper {
             background: white;
+            padding: 1rem;
+            border-radius: 1.5rem;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        /* Recruiter Section */
+        .recruiter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+        }
+
+        .recruiter-box {
+            background: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            border: 1px solid var(--border);
+        }
+
+        .recruiter-box h3 {
+            color: var(--accent);
+            margin-bottom: 1rem;
+            font-size: 1.25rem;
+        }
+
+        /* Recommendations */
+        .recommendation-list {
+            list-style: none;
+        }
+
+        .recommendation-list li {
+            background: white;
+            padding: 1.25rem 1.5rem;
+            border-radius: 0.75rem;
+            margin-bottom: 1rem;
+            border: 1px solid var(--border);
             display: flex;
-            flex-direction: column;
-            justify-content: center;
             align-items: center;
-            z-index: 1000;
             gap: 1rem;
+            transition: all 0.2s;
         }
 
-        .spinner {
-            width: 40px;
-            height: 40px;
-            border: 4px solid var(--border);
-            border-top-color: var(--accent);
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
+        .recommendation-list li:hover {
+            border-color: var(--success);
+            transform: translateX(10px);
         }
 
-        @keyframes spin {
-            to { transform: rotate(360deg); }
+        .check-icon {
+            color: var(--success);
+            font-weight: 900;
+        }
+
+        /* Animations */
+        [data-aos] {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        [data-aos].aos-animate {
+            opacity: 1;
+            transform: translateY(0);
         }
 
         /* Responsive */
-        @media (max-width: 1024px) {
-            aside { transform: translateX(-100%); }
-            main { margin-left: 0; }
-            .sidebar-open aside { transform: translateX(0); }
-        }
-
-        @media (max-width: 640px) {
-            .chart-grid { grid-template-columns: 1fr; }
-            main { padding: 1rem; }
+        @media (max-width: 768px) {
+            .hero h1 { font-size: 2.5rem; }
+            .workflow-timeline::before { left: 0; }
+            .workflow-step { width: 100%; padding-left: 2rem; padding-right: 0; text-align: left; }
+            .workflow-step::after { left: -6px; }
+            .workflow-step:nth-child(even) { margin-left: 0; }
+            .analysis-gallery { grid-template-columns: 1fr; }
         }
     </style>
 </head>
 <body>
-    <div id="loading-overlay">
-        <div class="spinner"></div>
-        <p style="font-weight: 500; color: var(--text-muted);">Analyzing Data...</p>
-    </div>
-
-    <aside>
-        <div class="sidebar-header">
-            <h2><span>HR</span> Intelligence</h2>
-        </div>
-        <div class="sidebar-content">
-            <nav class="nav-menu">
-                <div class="nav-item active" onclick="switchTab('overview', this)">
-                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
-                    Overview
-                </div>
-                <div class="nav-item" onclick="switchTab('drivers', this)">
-                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
-                    Key Drivers
-                </div>
-                <div class="nav-item" onclick="switchTab('role-risk', this)">
-                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-                    Role Risk
-                </div>
-            </nav>
-
-            <div class="filter-section">
-                <h3>Global Filters</h3>
-                <div class="filter-group">
-                    <label>Department</label>
-                    <select id="dept-filter" multiple size="3">
-                        <option value="All" selected>All Departments</option>
-                    </select>
-                </div>
-                <div class="filter-group">
-                    <label>Job Role</label>
-                    <select id="role-filter" multiple size="3">
-                        <option value="All" selected>All Roles</option>
-                    </select>
-                </div>
-            </div>
-
-            <button class="reset-btn" id="reset-filters">Reset All Filters</button>
-        </div>
-    </aside>
-
-    <main>
-        <div class="top-bar">
-            <div class="page-title">
-                <h1 id="active-tab-title">Dashboard Overview</h1>
-                <p id="active-tab-subtitle">Summary of employee attrition and organizational health</p>
-            </div>
-            <div style="font-size: 0.75rem; color: var(--text-muted); text-align: right;">
-                Data Source: IBM HR Analytics<br>
-                Last updated: Live
+    <nav>
+        <div class="container">
+            <h1>HR <span>Intelligence</span></h1>
+            <div class="nav-links">
+                <a href="#overview">Overview</a>
+                <a href="#workflow">Workflow</a>
+                <a href="#analysis">Analysis</a>
+                <a href="#dashboard">Live Dashboard</a>
+                <a href="https://github.com/kanishka0062/hr-attrition-dashboard" target="_blank">GitHub</a>
             </div>
         </div>
+    </nav>
 
-        <!-- Tab 1: Overview -->
-        <div id="overview" class="content-section active">
+    <header class="hero">
+        <div class="container">
+            <h1 data-aos>HR Attrition Analytics Portfolio</h1>
+            <p data-aos>An end-to-end data analytics project uncovering the factors behind employee turnover using Python, SQL, and interactive Business Intelligence.</p>
+            <div class="button-group" data-aos>
+                <a href="#dashboard" class="btn btn-primary">📊 Live Dashboard</a>
+                <a href="https://github.com/kanishka0062/hr-attrition-dashboard" class="btn btn-secondary" target="_blank">💻 View Source Code</a>
+                <a href="hr.csv" class="btn btn-secondary" download>📥 Download Dataset</a>
+            </div>
+        </div>
+    </header>
+
+    <section id="overview">
+        <div class="container">
+            <div class="section-header" data-aos>
+                <h2>Project Highlights</h2>
+                <p>Surfacing critical organizational health metrics from a workforce of 1,470 employees.</p>
+            </div>
             <div class="kpi-grid">
-                <div class="kpi-card warning">
-                    <div class="kpi-header">
-                        <span class="kpi-label">Attrition Rate</span>
-                    </div>
-                    <div id="attrition-rate-kpi" class="kpi-value">0%</div>
-                    <div class="kpi-trend trend-up">
-                        <svg width="12" height="12" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M12 7a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0V8.414l-4.293 4.293a1 1 0 01-1.414 0L8 10.414l-4.293 4.293a1 1 0 01-1.414-1.414l5-5a1 1 0 011.414 0L11 10.586 14.586 7H12z" clip-rule="evenodd"></path></svg>
-                        Critical Threshold: 15%
-                    </div>
+                <div class="kpi-card" data-aos>
+                    <div class="kpi-value">1,470</div>
+                    <div class="kpi-label">Total Employees</div>
                 </div>
-                <div class="kpi-card">
-                    <div class="kpi-header">
-                        <span class="kpi-label">Total Workforce</span>
-                    </div>
-                    <div id="total-employees-kpi" class="kpi-value">0</div>
-                    <div class="kpi-trend" style="color: var(--text-muted)">Active Headcount</div>
+                <div class="kpi-card" data-aos>
+                    <div class="kpi-value">237</div>
+                    <div class="kpi-label">Attrition Cases</div>
                 </div>
-                <div class="kpi-card">
-                    <div class="kpi-header">
-                        <span class="kpi-label">Avg Tenure</span>
-                    </div>
-                    <div id="avg-tenure-kpi" class="kpi-value">7.0</div>
-                    <div class="kpi-trend" style="color: var(--text-muted)">Years at Company</div>
+                <div class="kpi-card" data-aos>
+                    <div class="kpi-value">16.1%</div>
+                    <div class="kpi-label">Attrition Rate</div>
                 </div>
-            </div>
-
-            <div class="chart-card full-width">
-                <div class="chart-header">
-                    <h3>Attrition by Department</h3>
-                    <p>Percentage of employees leaving by organizational unit</p>
-                </div>
-                <div id="dept-attrition-chart"></div>
-            </div>
-        </div>
-
-        <!-- Tab 2: Drivers -->
-        <div id="drivers" class="content-section">
-            <div class="chart-grid">
-                <div class="chart-card">
-                    <div class="chart-header">
-                        <h3>Impact of Overtime</h3>
-                        <p>Attrition rate comparison between overtime status</p>
-                    </div>
-                    <div id="overtime-chart"></div>
-                </div>
-                <div class="chart-card">
-                    <div class="chart-header">
-                        <h3>Tenure Analysis</h3>
-                        <p>Attrition probability based on years at company</p>
-                    </div>
-                    <div id="tenure-chart"></div>
-                </div>
-                <div class="chart-card full-width">
-                    <div class="chart-header">
-                        <h3>Job Satisfaction Impact</h3>
-                        <p>Correlation between employee feedback and turnover</p>
-                    </div>
-                    <div id="satisfaction-chart"></div>
+                <div class="kpi-card" data-aos>
+                    <div class="kpi-value">9</div>
+                    <div class="kpi-label">HR Factors Analyzed</div>
                 </div>
             </div>
         </div>
+    </section>
 
-        <!-- Tab 3: Role Risk -->
-        <div id="role-risk" class="content-section">
-            <div class="chart-card full-width">
-                <div class="chart-header">
-                    <h3>High-Risk Job Roles</h3>
-                    <p>Roles with the highest turnover rates requiring immediate attention</p>
+    <section style="background: white;">
+        <div class="container">
+            <div class="section-header" data-aos>
+                <h2>Business Problem & Objective</h2>
+            </div>
+            <div class="recruiter-grid">
+                <div class="recruiter-box" data-aos>
+                    <h3>The Challenge</h3>
+                    <p style="color: var(--text-muted);">High employee turnover disrupts operations and incurs significant replacement costs. HR lacked a data-driven way to identify high-risk segments.</p>
                 </div>
-                <div id="role-risk-chart"></div>
+                <div class="recruiter-box" data-aos>
+                    <h3>The Objective</h3>
+                    <p style="color: var(--text-muted);">Identify key drivers behind employee attrition and build an interactive dashboard to support real-time HR decision-making.</p>
+                </div>
+                <div class="recruiter-box" data-aos>
+                    <h3>The Solution</h3>
+                    <p style="color: var(--text-muted);">A multi-stage analysis pipeline using Python for EDA, SQL for business logic, and a web-based dashboard for visualization.</p>
+                </div>
             </div>
         </div>
-    </main>
+    </section>
 
-    <script src="script.js"></script>
+    <section id="workflow">
+        <div class="container">
+            <div class="section-header" data-aos>
+                <h2>Project Workflow</h2>
+                <p>A modern data analytics pipeline from raw data to business intelligence.</p>
+            </div>
+            <div class="workflow-timeline">
+                <div class="workflow-step" data-aos>
+                    <div class="workflow-content">
+                        <h3>1. Python | Data Cleaning & EDA</h3>
+                        <ul>
+                            <li>• Handled missing values & outliers</li>
+                            <li>• Exploratory Data Analysis (EDA)</li>
+                            <li>• Feature Engineering (Tenure Buckets)</li>
+                            <li>• Statistical Correlation Analysis</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="workflow-step" data-aos>
+                    <div class="workflow-content">
+                        <h3>2. SQL | Business Logic</h3>
+                        <ul>
+                            <li>• Data Validation & Aggregations</li>
+                            <li>• Departmental Attrition Queries</li>
+                            <li>• Overtime Impact Analysis</li>
+                            <li>• Demographic Trend Extraction</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="workflow-step" data-aos>
+                    <div class="workflow-content">
+                        <h3>3. Power BI / Dashboard</h3>
+                        <ul>
+                            <li>• Interactive KPI Development</li>
+                            <li>• Dynamic Filtering (Dept/Role)</li>
+                            <li>• Drill-down Capabilities</li>
+                            <li>• Actionable Business Insights</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="analysis">
+        <div class="container">
+            <div class="section-header" data-aos>
+                <h2>Python Analysis</h2>
+                <p>Leveraging Python for deep statistical exploration and feature engineering.</p>
+            </div>
+            
+            <div class="code-container" data-aos>
+                <div class="code-header">
+                    <div class="code-dots">
+                        <div class="code-dot" style="background: #ff5f56;"></div>
+                        <div class="code-dot" style="background: #ffbd2e;"></div>
+                        <div class="code-dot" style="background: #27c93f;"></div>
+                    </div>
+                    <span style="font-size: 0.8rem; color: #94a3b8;">analysis.py</span>
+                </div>
+                <div class="code-content">
+<span style="color: #60a5fa;">import</span> pandas <span style="color: #60a5fa;">as</span> pd
+<span style="color: #60a5fa;">import</span> seaborn <span style="color: #60a5fa;">as</span> sns
+
+<span style="color: #94a3b8;"># 1. Feature Engineering: Tenure Buckets</span>
+df[<span style="color: #fbbf24;">'TenureBucket'</span>] = pd.cut(df[<span style="color: #fbbf24;">'YearsAtCompany'</span>], 
+                             bins=[<span style="color: #f472b6;">0</span>, <span style="color: #f472b6;">2</span>, <span style="color: #f472b6;">5</span>, <span style="color: #f472b6;">100</span>], 
+                             labels=[<span style="color: #fbbf24;">'0-2 yrs'</span>, <span style="color: #fbbf24;">'3-5 yrs'</span>, <span style="color: #fbbf24;">'6+ yrs'</span>])
+
+<span style="color: #94a3b8;"># 2. Correlation Analysis</span>
+plt.figure(figsize=(<span style="color: #f472b6;">12</span>, <span style="color: #f472b6;">8</span>))
+sns.heatmap(df.corr(), annot=<span style="color: #60a5fa;">False</span>, cmap=<span style="color: #fbbf24;">'RdBu_r'</span>)
+                </div>
+            </div>
+
+            <div class="analysis-gallery">
+                <div class="analysis-item" data-aos>
+                    <img src="assets/correlation.png" alt="Correlation Matrix">
+                    <p>Feature Correlation Matrix</p>
+                </div>
+                <div class="analysis-item" data-aos>
+                    <img src="assets/overtime_analysis.png" alt="Overtime Analysis">
+                    <p>Overtime Impact on Attrition</p>
+                </div>
+                <div class="analysis-item" data-aos>
+                    <img src="assets/age_dist.png" alt="Age Distribution">
+                    <p>Age Distribution: Attrition vs Retention</p>
+                </div>
+                <div class="analysis-item" data-aos>
+                    <img src="assets/income_role.png" alt="Income Analysis">
+                    <p>Income Distribution by Job Role</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section style="background: white;">
+        <div class="container">
+            <div class="section-header" data-aos>
+                <h2>SQL Analysis</h2>
+                <p>Utilizing SQL to aggregate data and extract specific business metrics.</p>
+            </div>
+            
+            <div class="code-container" data-aos>
+                <div class="code-header">
+                    <div class="code-dots">
+                        <div class="code-dot" style="background: #ff5f56;"></div>
+                        <div class="code-dot" style="background: #ffbd2e;"></div>
+                        <div class="code-dot" style="background: #27c93f;"></div>
+                    </div>
+                    <span style="font-size: 0.8rem; color: #94a3b8;">queries.sql</span>
+                </div>
+                <div class="code-content">
+<span style="color: #60a5fa;">SELECT</span> 
+    Department,
+    <span style="color: #60a5fa;">COUNT</span>(*) <span style="color: #60a5fa;">as</span> TotalEmployees,
+    <span style="color: #60a5fa;">SUM</span>(<span style="color: #60a5fa;">CASE WHEN</span> Attrition = <span style="color: #fbbf24;">'Yes'</span> <span style="color: #60a5fa;">THEN</span> <span style="color: #f472b6;">1</span> <span style="color: #60a5fa;">ELSE</span> <span style="color: #f472b6;">0</span> <span style="color: #60a5fa;">END</span>) <span style="color: #60a5fa;">as</span> AttritionCount,
+    <span style="color: #60a5fa;">ROUND</span>(<span style="color: #f472b6;">100.0</span> * <span style="color: #60a5fa;">SUM</span>(<span style="color: #60a5fa;">CASE WHEN</span> Attrition = <span style="color: #fbbf24;">'Yes'</span> <span style="color: #60a5fa;">THEN</span> <span style="color: #f472b6;">1</span> <span style="color: #60a5fa;">ELSE</span> <span style="color: #f472b6;">0</span> <span style="color: #60a5fa;">END</span>) / <span style="color: #60a5fa;">COUNT</span>(*), <span style="color: #f472b6;">2</span>) <span style="color: #60a5fa;">as</span> AttritionRate
+<span style="color: #60a5fa;">FROM</span> Employees
+<span style="color: #60a5fa;">GROUP BY</span> Department;
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <div class="container">
+            <div class="section-header" data-aos>
+                <h2>Key Business Insights</h2>
+            </div>
+            <div class="insights-grid">
+                <div class="insight-card danger" data-aos>
+                    <h3>Overtime vs Attrition</h3>
+                    <p>Employees working overtime have a significantly higher attrition risk.</p>
+                    <div class="insight-value">30.5% <span>vs 10.4%</span></div>
+                    <div class="insight-badge">2.9× Higher Risk</div>
+                </div>
+                <div class="insight-card info" data-aos>
+                    <h3>Early Tenure Risk</h3>
+                    <p>The majority of employee turnover occurs in the early stages of employment.</p>
+                    <div class="insight-value">43%</div>
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">Attrition within first 2 years.</p>
+                </div>
+                <div class="insight-card danger" data-aos>
+                    <h3>High Risk Role</h3>
+                    <p>Sales Representatives show the highest attrition rate across all roles.</p>
+                    <div class="insight-value">39.8%</div>
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">Critical retention priority.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="dashboard" style="background: var(--primary);">
+        <div class="container">
+            <div class="section-header" data-aos>
+                <h2 style="color: white;">Interactive Dashboard</h2>
+                <p style="color: #94a3b8;">Use the interactive dashboard below to explore attrition trends across departments, job roles, and employee demographics.</p>
+            </div>
+            <div class="dashboard-wrapper" data-aos>
+                <iframe src="dashboard.html" style="width: 100%; height: 850px; border: none;" id="dashboard-frame"></iframe>
+            </div>
+        </div>
+    </section>
+
+    <section style="background: white;">
+        <div class="container">
+            <div class="section-header" data-aos>
+                <h2>Business Recommendations</h2>
+                <p>Data-driven strategies to improve workforce retention.</p>
+            </div>
+            <ul class="recommendation-list">
+                <li data-aos><span class="check-icon">✓</span> <strong>Reduce Overtime:</strong> Implement workload monitoring to limit excessive overtime.</li>
+                <li data-aos><span class="check-icon">✓</span> <strong>Enhance Onboarding:</strong> Strengthen mentorship for employees in their first 2 years.</li>
+                <li data-aos><span class="check-icon">✓</span> <strong>Sales Retention:</strong> Create targeted career progression plans for Sales Representatives.</li>
+                <li data-aos><span class="check-icon">✓</span> <strong>Data-Driven HR:</strong> Use the dashboard monthly for proactive risk identification.</li>
+            </ul>
+        </div>
+    </section>
+
+    <footer style="background: var(--primary); color: white; padding: 4rem 2rem; text-align: center;">
+        <div class="container">
+            <h2 style="margin-bottom: 1.5rem; letter-spacing: -0.05em;">HR Attrition Analytics</h2>
+            <p style="opacity: 0.6; font-size: 0.9rem;">Built with Python, SQL, and Plotly.js for Data Analyst Portfolio</p>
+            <div style="margin-top: 2rem;">
+                <a href="https://github.com/kanishka0062/hr-attrition-dashboard" target="_blank" class="btn btn-secondary">View on GitHub</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Simple AOS (Animate on Scroll) implementation
+        const observerOptions = {
+            threshold: 0.1
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('aos-animate');
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('[data-aos]').forEach(el => observer.observe(el));
+    </script>
 </body>
 </html>
