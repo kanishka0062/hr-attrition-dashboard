@@ -33,13 +33,25 @@ const PLOT_LAYOUT_DEFAULTS = {
 
 // Load Data
 window.addEventListener('DOMContentLoaded', () => {
-    Papa.parse('hr.csv', {
+    // Use relative path but ensure it works on GH Pages
+    const csvPath = 'hr.csv';
+    
+    Papa.parse(csvPath, {
         download: true,
         header: true,
         dynamicTyping: true,
-        skipEmptyLines: true,
+        skipEmptyLines: 'greedy', // Better at skipping empty lines
         complete: function(results) {
-            rawData = results.data;
+            // Filter out any potential null or incomplete rows
+            rawData = results.data.filter(row => row.Attrition !== undefined && row.Attrition !== null);
+            
+            console.log("CSV parsed successfully. Row count:", rawData.length);
+            if (rawData.length === 0) {
+                console.error("CSV is empty or could not be parsed correctly.");
+                document.getElementById('loading-overlay').innerHTML = `<p style="color: var(--danger); padding: 20px;">Error: Dataset loaded but contains no valid records. Please check hr.csv format.</p>`;
+                return;
+            }
+            
             initDashboard();
             setTimeout(() => {
                 document.getElementById('loading-overlay').style.opacity = '0';
