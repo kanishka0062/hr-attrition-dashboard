@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="HR Attrition Analytics Portfolio - End-to-end Data Analytics project showcasing Python, SQL, and Power BI skills">
+    <meta name="keywords" content="Data Analytics, HR Analytics, Python, SQL, Power BI, Employee Attrition, Dashboard">
+    <meta property="og:title" content="HR Attrition Analytics Portfolio">
+    <meta property="og:description" content="Interactive dashboard analyzing 1,470 employee records to identify attrition drivers">
+    <meta property="og:type" content="website">
+    <title>HR Attrition Analytics | Data Analytics Portfolio</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0f172a;
+            --primary-light: #1e293b;
+            --accent: #0ea5e9;
+            --accent-hover: #0284c7;
+            --danger: #ef4444;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            line-height: 1.6;
+        }
+
+        /* Navigation */
+        nav {
+            position: sticky;
+            top: 0;
+            background: white;
+            border-bottom: 1px solid var(--border);
+            z-index: 50;
+            padding: 1rem 2rem;
+        }
+
+        nav .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        nav h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        nav a {
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 600;
+            margin-left: 1.5rem;
+        }
+
+        /* Hero Section */
+        .hero {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            padding: 4rem 2rem;
+            text-align: center;
+        }
+
+        .hero .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .hero h1 {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .hero p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            margin-bottom: 2rem;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 2rem;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: var(--primary);
+            border: 2px solid white;
+        }
+
+        .btn-secondary:hover {
+            background: transparent;
+            color: white;
+        }
+
+        /* Container */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        /* Sections */
+        section {
+            padding: 4rem 2rem;
+        }
+
+        section h2 {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            color: var(--primary);
+        }
+
+        section > .container > p {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+        }
+
+        /* KPI Grid */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .kpi-card {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 1rem;
+            border: 1px solid var(--border);
+            text-align: center;
+            animation: slideUp 0.6s ease-out;
+        }
+
+        .kpi-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--accent);
+            margin-bottom: 0.5rem;
+        }
+
+        .kpi-label {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        /* Insight Cards */
+        .insights-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .insight-card {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 1rem;
+            border-left: 4px solid var(--accent);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            animation: slideUp 0.6s ease-out;
+        }
+
+        .insight-card.danger {
+            border-left-color: var(--danger);
+        }
+
+        .insight-card h3 {
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+            color: var(--primary);
+        }
+
+        .insight-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin: 1rem 0;
+        }
+
+        .insight-badge {
+            display: inline-block;
+            background: var(--danger);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 0.25rem;
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+
+        /* Tech Stack Cards */
+        .tech-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+        }
+
+        .tech-card {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 1rem;
+            border: 1px solid var(--border);
+            text-align: center;
+            transition: transform 0.3s;
+        }
+
+        .tech-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .tech-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .tech-card h3 {
+            font-size: 1.25rem;
+            margin-bottom: 0.5rem;
+            color: var(--primary);
+        }
+
+        .tech-card p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Features Grid */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .feature-item {
+            display: flex;
+            gap: 1rem;
+            padding: 1rem;
+            background: var(--card-bg);
+            border-radius: 0.5rem;
+            border: 1px solid var(--border);
+        }
+
+        .feature-icon {
+            font-size: 1.5rem;
+            color: var(--accent);
+        }
+
+        .feature-text h4 {
+            margin-bottom: 0.25rem;
+            color: var(--primary);
+        }
+
+        .feature-text p {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        /* Code Block */
+        .code-block {
+            background: var(--primary);
+            color: #e2e8f0;
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            overflow-x: auto;
+            margin: 1rem 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        .code-block-title {
+            color: var(--accent);
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Workflow Diagram */
+        .workflow {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin: 2rem 0;
+        }
+
+        .workflow-step {
+            background: var(--card-bg);
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            border-left: 4px solid var(--accent);
+        }
+
+        .workflow-step h3 {
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .workflow-step p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Image Gallery */
+        .image-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin: 2rem 0;
+        }
+
+        .gallery-item {
+            border-radius: 0.75rem;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .gallery-item img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        /* Recommendations */
+        .recommendations {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 1rem;
+            border-left: 4px solid var(--success);
+        }
+
+        .recommendations ul {
+            list-style: none;
+            margin: 1rem 0;
+        }
+
+        .recommendations li {
+            padding: 0.75rem 0;
+            padding-left: 2rem;
+            position: relative;
+            color: var(--text-main);
+        }
+
+        .recommendations li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: var(--success);
+            font-weight: bold;
+        }
+
+        /* Animations */
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 1.75rem;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            section {
+                padding: 2rem 1rem;
+            }
+
+            section h2 {
+                font-size: 1.5rem;
+            }
+        }
+
+        /* Footer */
+        footer {
+            background: var(--primary);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        footer p {
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav>
+        <div class="container">
+            <h1>HR Analytics Portfolio</h1>
+            <div>
+                <a href="#dashboard">Dashboard</a>
+                <a href="#analysis">Analysis</a>
+                <a href="https://github.com/kanishka0062/hr-attrition-dashboard" target="_blank">GitHub</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <h1>HR Attrition Analytics Dashboard</h1>
+            <p>An end-to-end data analytics project analyzing 1,470 employee records to identify key drivers of attrition</p>
+            <div class="button-group">
+                <a href="#dashboard" class="btn btn-primary">📊 View Dashboard</a>
+                <a href="https://github.com/kanishka0062/hr-attrition-dashboard" class="btn btn-secondary" target="_blank">🔗 View Source Code</a>
+                <a href="hr.csv" class="btn btn-secondary" download>📥 Download Dataset</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Project Metrics -->
+    <section>
+        <div class="container">
+            <h2>Project Metrics</h2>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-value">1,470</div>
+                    <div class="kpi-label">Total Employees</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-value">237</div>
+                    <div class="kpi-label">Attrition Cases</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-value">16.1%</div>
+                    <div class="kpi-label">Attrition Rate</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-value">9</div>
+                    <div class="kpi-label">HR Factors Analyzed</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-value">3</div>
+                    <div class="kpi-label">Technologies Used</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Project Overview -->
+    <section style="background: var(--card-bg);">
+        <div class="container">
+            <h2>Project Overview</h2>
+            <p>This portfolio project demonstrates a complete end-to-end data analytics workflow, from data cleaning to actionable business insights.</p>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 2rem; margin: 2rem 0;">
+                <div>
+                    <h3 style="color: var(--primary); margin-bottom: 0.5rem;">Business Problem</h3>
+                    <p style="color: var(--text-muted);">High employee attrition is costly. Understanding the key drivers allows HR to implement targeted retention strategies.</p>
+                </div>
+                <div>
+                    <h3 style="color: var(--primary); margin-bottom: 0.5rem;">Dataset</h3>
+                    <p style="color: var(--text-muted);">IBM HR Analytics Employee Attrition Dataset with 1,470 records and 35 features covering demographics, job satisfaction, and performance.</p>
+                </div>
+                <div>
+                    <h3 style="color: var(--primary); margin-bottom: 0.5rem;">Objective</h3>
+                    <p style="color: var(--text-muted);">Build an interactive dashboard and identify key attrition drivers to support data-driven HR decision-making.</p>
+                </div>
+                <div>
+                    <h3 style="color: var(--primary); margin-bottom: 0.5rem;">Expected Impact</h3>
+                    <p style="color: var(--text-muted);">Enable HR teams to reduce turnover, improve retention, and allocate resources more effectively.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Key Business Insights -->
+    <section>
+        <div class="container">
+            <h2>Key Business Insights</h2>
+            <div class="insights-grid">
+                <div class="insight-card danger">
+                    <h3>Overtime Impact</h3>
+                    <p>Employees working overtime experienced</p>
+                    <div class="insight-value">30.5%</div>
+                    <p>attrition compared to <strong>10.4%</strong> without overtime</p>
+                    <div style="margin-top: 1rem;">
+                        <span class="insight-badge">2.9× Higher Risk</span>
+                    </div>
+                </div>
+                <div class="insight-card">
+                    <h3>Early Tenure Risk</h3>
+                    <p><strong>43%</strong> of all attrition occurred within the first two years</p>
+                    <p style="margin-top: 1rem; font-size: 0.9rem; color: var(--text-muted);">Early employee retention is critical for reducing onboarding costs and maintaining team stability.</p>
+                </div>
+                <div class="insight-card danger">
+                    <h3>Highest Risk Role</h3>
+                    <p>Sales Representatives experienced the highest attrition rate</p>
+                    <div class="insight-value">39.8%</div>
+                    <p>Requires immediate attention and targeted retention strategies</p>
+                </div>
+                <div class="insight-card">
+                    <h3>Secondary Risk</h3>
+                    <p>Laboratory Technicians accounted for</p>
+                    <div class="insight-value">23.9%</div>
+                    <p>attrition, indicating potential career development gaps</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Tech Stack -->
+    <section style="background: var(--card-bg);">
+        <div class="container">
+            <h2>Technology Stack</h2>
+            <div class="tech-grid">
+                <div class="tech-card">
+                    <div class="tech-icon">🐍</div>
+                    <h3>Python</h3>
+                    <p><strong>Purpose:</strong> Data cleaning, EDA, feature engineering, and statistical analysis</p>
+                    <p style="margin-top: 1rem; font-size: 0.85rem;">Libraries: pandas, numpy, matplotlib, seaborn</p>
+                </div>
+                <div class="tech-card">
+                    <div class="tech-icon">🗄️</div>
+                    <h3>SQL</h3>
+                    <p><strong>Purpose:</strong> Data querying, aggregation, validation, and business logic</p>
+                    <p style="margin-top: 1rem; font-size: 0.85rem;">Queries for department analysis, attrition rates, and trends</p>
+                </div>
+                <div class="tech-card">
+                    <div class="tech-icon">📊</div>
+                    <h3>Power BI / Plotly</h3>
+                    <p><strong>Purpose:</strong> Interactive dashboard development and data visualization</p>
+                    <p style="margin-top: 1rem; font-size: 0.85rem;">Real-time filtering, KPIs, and drill-through analysis</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Python Analysis -->
+    <section>
+        <div class="container">
+            <h2>Python Analysis</h2>
+            <p>Demonstrating data cleaning, EDA, and feature engineering using pandas, numpy, and visualization libraries.</p>
+
+            <h3 style="color: var(--primary); margin-top: 2rem; margin-bottom: 1rem;">Data Cleaning & EDA</h3>
+            <div class="code-block">
+                <div class="code-block-title"># Loading and Exploring the Dataset</div>
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Load the dataset
+df = pd.read_csv('hr.csv')
+
+# Data Overview
+print(f"Shape: {df.shape}")
+print(f"Missing Values:\n{df.isnull().sum()}")
+
+# Attrition Distribution
+attrition_dist = df['Attrition'].value_counts()
+print(f"Attrition Rate: {(attrition_dist['Yes'] / len(df) * 100):.2f}%")
+            </div>
+
+            <h3 style="color: var(--primary); margin-top: 2rem; margin-bottom: 1rem;">Feature Engineering</h3>
+            <div class="code-block">
+                <div class="code-block-title"># Creating Derived Features</div>
+# Tenure Buckets
+df['TenureBucket'] = pd.cut(df['YearsAtCompany'], 
+                             bins=[0, 2, 5, 100], 
+                             labels=['0-2 yrs', '3-5 yrs', '6+ yrs'])
+
+# Income Quartiles
+df['IncomeQuartile'] = pd.qcut(df['MonthlyIncome'], 
+                                q=4, 
+                                labels=['Q1', 'Q2', 'Q3', 'Q4'])
+
+# Overtime Flag
+df['IsOvertime'] = (df['OverTime'] == 'Yes').astype(int)
+            </div>
+
+            <h3 style="color: var(--primary); margin-top: 2rem; margin-bottom: 1rem;">Correlation Analysis</h3>
+            <div class="image-gallery">
+                <div class="gallery-item">
+                    <img src="assets/correlation.png" alt="Feature Correlation Matrix">
+                </div>
+            </div>
+
+            <h3 style="color: var(--primary); margin-top: 2rem; margin-bottom: 1rem;">Key Visualizations</h3>
+            <div class="image-gallery">
+                <div class="gallery-item">
+                    <img src="assets/overtime_analysis.png" alt="Overtime vs Attrition">
+                </div>
+                <div class="gallery-item">
+                    <img src="assets/age_dist.png" alt="Age Distribution">
+                </div>
+                <div class="gallery-item">
+                    <img src="assets/income_role.png" alt="Income by Role">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SQL Analysis -->
+    <section style="background: var(--card-bg);">
+        <div class="container">
+            <h2>SQL Analysis</h2>
+            <p>Demonstrating data querying, aggregation, and business logic using SQL.</p>
+
+            <h3 style="color: var(--primary); margin-top: 2rem; margin-bottom: 1rem;">Attrition by Department</h3>
+            <div class="code-block">
+                <div class="code-block-title">-- Calculate attrition rate by department</div>
+SELECT 
+    Department,
+    COUNT(*) as TotalEmployees,
+    SUM(CASE WHEN Attrition = 'Yes' THEN 1 ELSE 0 END) as AttritionCount,
+    ROUND(100.0 * SUM(CASE WHEN Attrition = 'Yes' THEN 1 ELSE 0 END) / COUNT(*), 2) as AttritionRate
+FROM Employees
+GROUP BY Department
+ORDER BY AttritionRate DESC;
+            </div>
+
+            <h3 style="color: var(--primary); margin-top: 2rem; margin-bottom: 1rem;">Overtime Impact Analysis</h3>
+            <div class="code-block">
+                <div class="code-block-title">-- Analyze overtime impact on attrition</div>
+SELECT 
+    OverTime,
+    COUNT(*) as TotalEmployees,
+    SUM(CASE WHEN Attrition = 'Yes' THEN 1 ELSE 0 END) as AttritionCount,
+    ROUND(100.0 * SUM(CASE WHEN Attrition = 'Yes' THEN 1 ELSE 0 END) / COUNT(*), 2) as AttritionRate
+FROM Employees
+GROUP BY OverTime;
+            </div>
+
+            <h3 style="color: var(--primary); margin-top: 2rem; margin-bottom: 1rem;">Tenure Bucket Analysis</h3>
+            <div class="code-block">
+                <div class="code-block-title">-- Attrition by tenure groups</div>
+SELECT 
+    CASE 
+        WHEN YearsAtCompany <= 2 THEN '0-2 yrs'
+        WHEN YearsAtCompany <= 5 THEN '3-5 yrs'
+        ELSE '6+ yrs'
+    END as TenureGroup,
+    COUNT(*) as TotalEmployees,
+    SUM(CASE WHEN Attrition = 'Yes' THEN 1 ELSE 0 END) as AttritionCount,
+    ROUND(100.0 * SUM(CASE WHEN Attrition = 'Yes' THEN 1 ELSE 0 END) / COUNT(*), 2) as AttritionRate
+FROM Employees
+GROUP BY TenureGroup
+ORDER BY TenureGroup;
+            </div>
+        </div>
+    </section>
+
+    <!-- Dashboard Features -->
+    <section>
+        <div class="container">
+            <h2>Interactive Dashboard Features</h2>
+            <p>The dashboard includes the following interactive components and visualizations:</p>
+            <div class="features-grid">
+                <div class="feature-item">
+                    <div class="feature-icon">📊</div>
+                    <div class="feature-text">
+                        <h4>Overall Attrition KPI</h4>
+                        <p>Real-time attrition rate calculation</p>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">🏢</div>
+                    <div class="feature-text">
+                        <h4>Department Analysis</h4>
+                        <p>Attrition breakdown by department</p>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">👥</div>
+                    <div class="feature-text">
+                        <h4>Job Role Insights</h4>
+                        <p>Identify high-risk roles</p>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">⏰</div>
+                    <div class="feature-text">
+                        <h4>Overtime Impact</h4>
+                        <p>Analyze overtime vs attrition</p>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">📈</div>
+                    <div class="feature-text">
+                        <h4>Tenure Analysis</h4>
+                        <p>Early retention insights</p>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">😊</div>
+                    <div class="feature-text">
+                        <h4>Satisfaction Metrics</h4>
+                        <p>Job satisfaction correlation</p>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">🎯</div>
+                    <div class="feature-text">
+                        <h4>Dynamic Filters</h4>
+                        <p>Filter by department and role</p>
+                    </div>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">🔍</div>
+                    <div class="feature-text">
+                        <h4>Drill-through Analysis</h4>
+                        <p>Deep dive into specific metrics</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Business Recommendations -->
+    <section style="background: var(--card-bg);">
+        <div class="container">
+            <h2>Business Recommendations</h2>
+            <div class="recommendations">
+                <h3 style="color: var(--primary); margin-bottom: 1rem;">Based on the analysis, the following actions are recommended:</h3>
+                <ul>
+                    <li><strong>Reduce Excessive Overtime:</strong> Implement policies to limit overtime and monitor workload distribution. Target a maximum of 10% overtime hours to reduce attrition risk.</li>
+                    <li><strong>Improve Onboarding for First Two Years:</strong> 43% of attrition occurs in the first two years. Strengthen mentorship, career development, and engagement programs during this critical period.</li>
+                    <li><strong>Create Retention Plans for Sales Representatives:</strong> With 39.8% attrition, this role requires immediate attention. Consider competitive compensation, career progression, and role clarity.</li>
+                    <li><strong>Monitor Laboratory Technicians:</strong> At 23.9% attrition, investigate root causes and implement targeted retention strategies.</li>
+                    <li><strong>Use Dashboard Monthly for HR Decision Making:</strong> Leverage the interactive dashboard to track metrics, identify trends, and measure the impact of retention initiatives.</li>
+                    <li><strong>Focus on Job Satisfaction:</strong> Employees with low job satisfaction show higher attrition. Conduct regular surveys and address concerns promptly.</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- Challenges & Solutions -->
+    <section>
+        <div class="container">
+            <h2>Project Challenges & Solutions</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem;">
+                <div style="background: var(--card-bg); padding: 1.5rem; border-radius: 0.75rem; border-left: 4px solid var(--warning);">
+                    <h3 style="color: var(--primary); margin-bottom: 0.5rem;">Challenge: Data Quality</h3>
+                    <p style="color: var(--text-muted);">The dataset contained missing values and inconsistent data types.</p>
+                    <p style="color: var(--text-muted); margin-top: 0.5rem;"><strong>Solution:</strong> Implemented comprehensive data cleaning using pandas, including handling missing values, type conversion, and validation checks.</p>
+                </div>
+                <div style="background: var(--card-bg); padding: 1.5rem; border-radius: 0.75rem; border-left: 4px solid var(--warning);">
+                    <h3 style="color: var(--primary); margin-bottom: 0.5rem;">Challenge: CSV Loading on GitHub Pages</h3>
+                    <p style="color: var(--text-muted);">Initial deployment showed zero data due to CSV parsing issues.</p>
+                    <p style="color: var(--text-muted); margin-top: 0.5rem;"><strong>Solution:</strong> Cleaned CSV file (removed BOM, fixed line endings) and improved PapaParse configuration with greedy empty-line skipping.</p>
+                </div>
+                <div style="background: var(--card-bg); padding: 1.5rem; border-radius: 0.75rem; border-left: 4px solid var(--warning);">
+                    <h3 style="color: var(--primary); margin-bottom: 0.5rem;">Challenge: Real-time Filtering</h3>
+                    <p style="color: var(--text-muted);">Needed to filter 1,470 records and recalculate all charts instantly.</p>
+                    <p style="color: var(--text-muted); margin-top: 0.5rem;"><strong>Solution:</strong> Implemented efficient JavaScript filtering and used Plotly.js for optimized chart rendering.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive Dashboard Section -->
+    <section style="background: var(--primary); color: white;" id="dashboard">
+        <div class="container">
+            <h2 style="color: white;">Interactive Dashboard</h2>
+            <p>Use the interactive dashboard below to explore attrition trends across departments, job roles, overtime status, and employee demographics.</p>
+            <div style="margin-top: 2rem; padding: 2rem; background: white; border-radius: 1rem;">
+                <iframe src="index.html" style="width: 100%; height: 800px; border: none; border-radius: 0.5rem;"></iframe>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <p>&copy; 2024 HR Attrition Analytics Portfolio | Built with Python, SQL, and Plotly.js</p>
+            <p style="margin-top: 1rem;">
+                <a href="https://github.com/kanishka0062/hr-attrition-dashboard" target="_blank" style="color: var(--accent); text-decoration: none;">View on GitHub</a> | 
+                <a href="hr.csv" download style="color: var(--accent); text-decoration: none;">Download Dataset</a>
+            </p>
+        </div>
+    </footer>
+</body>
+</html>
